@@ -1,14 +1,16 @@
 import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { FormsModule } from '@angular/forms'; // აუცილებელია ფილტრის სლაიდერისთვის
+import { FormsModule } from '@angular/forms';
 import { CategoryService } from './services/category';
 import { ProductService } from './services/product';
+
+const BASKET_URL = 'https://restaurant.stepprojects.ge/api/Baskets';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [CommonModule, FormsModule], // აქ დავამატეთ FormsModule
+  imports: [CommonModule, FormsModule],
   templateUrl: './app.html',
   styleUrl: './app.css'
 })
@@ -17,9 +19,7 @@ export class AppComponent implements OnInit {
   products: any[] = [];
   cart: any[] = [];
   showCart: boolean = false;
-  
-  // ფილტრის მნიშვნელობა (Screenshot 2026-02-25 233712_2.png-ის მიხედვით)
-  spicinessValue: number = 0; 
+  spicinessValue: number = 0;
 
   constructor(
     private categoryService: CategoryService,
@@ -28,60 +28,88 @@ export class AppComponent implements OnInit {
   ) {}
 
   ngOnInit(): void {
-    // კატეგორიების წამოღება
     this.categoryService.getCategories().subscribe((res: any) => {
       this.categories = res;
     });
-    // საწყის ეტაპზე ყველა პროდუქტის გამოჩენა
     this.getProductsByCategory(null);
   }
 
-  // პროდუქტების ფილტრაცია კატეგორიით
   getProductsByCategory(categoryId: number | null): void {
-    let url = 'https://restaurant.stepprojects.ge/api/Products/GetAll';
+    let url = `${BASKET_URL.replace('/Baskets', '')}/Products/GetAll`;
     if (categoryId !== null) {
-      url = `https://restaurant.stepprojects.ge/api/Products/GetFiltered?categoryId=${categoryId}`;
+      url = `${BASKET_URL.replace('/Baskets', '')}/Products/GetFiltered?categoryId=${categoryId}`;
     }
-    
     this.productService.getProductsCustomUrl(url).subscribe((res: any) => {
       this.products = res;
     });
-    this.showCart = false; // კატეგორიაზე დაჭერისას ვბრუნდებით მენიუში
+    this.showCart = false;
   }
 
-  // კალათაში დამატება API-ს გამოყენებით (რომ Network-ში გამოჩნდეს)
+  // კალათაში დამატება
   addToCart(product: any): void {
-    const body = {
-      productId: product.id,
-      quantity: 1
-    };
-
-    this.http.post('https://restaurant.stepprojects.ge/api/Baskets/AddToBasket', body).subscribe({
-      next: () => {
-        this.cart.push(product);
-        console.log('Product added to basket on server');
-      },
-      error: (err) => {
-        console.error('API Error:', err);
-        // თუ API-ზე პრობლემაა, მაინც დავამატოთ ლოკალურად სატესტოდ
-        this.cart.push(product);
-      }
+    const body = { productId: product.id, quantity: 1 };
+    this.http.post(`${BASKET_URL}/AddToBasket`, body).subscribe({
+      next: () => this._addLocally(product),
+      error: () => this._addLocally(product)
     });
   }
 
-  // კალათიდან წაშლა
+  private _addLocally(product: any): void {
+    const existing = this.cart.find(i => i.id === product.id);
+    if (existing) {
+      existing.quantity += 1;
+    } else {
+      this.cart.push({ ...product, quantity: 1 });
+    }
+  }
+
+  // რაოდენობის გაზრდა — API call
+  increaseQty(index: number): void {
+    const item = this.cart[index];
+    const body = { productId: item.id, quantity: 1 };
+    this.http.post(`${BASKET_URL}/AddToBasket`, body).subscribe({
+      next: () => item.quantity += 1,
+      error: () => item.quantity += 1
+    });
+  }
+
+  // რაოდენობის შემცირება — API call
+  decreaseQty(index: number): void {
+    const item = this.cart[index];
+    if (item.quantity > 1) {
+      const body = { productId: item.id, quantity: 1 };
+      this.http.post(`${BASKET_URL}/DecreaseQuantity`, body).subscribe({
+        next: () => item.quantity -= 1,
+        error: () => item.quantity -= 1
+      });
+    } else {
+      this.removeFromCart(index);
+    }
+  }
+
+  // კალათიდან წაშლა — API call
   removeFromCart(index: number): void {
-    this.cart.splice(index, 1);
+    const item = this.cart[index];
+    this.http.delete(`${BASKET_URL}/RemoveFromBasket/${item.id}`).subscribe({
+      next: () => this.cart.splice(index, 1),
+      error: () => this.cart.splice(index, 1)
+    });
   }
 
-  // ჯამური ფასის დათვლა
+  getItemTotal(item: any): number {
+    return item.price * item.quantity;
+  }
+
   getTotalPrice(): number {
-    return this.cart.reduce((sum, item) => sum + item.price, 0);
+    return this.cart.reduce((sum, item) => sum + item.price * item.quantity, 0);
   }
 
-  // ფილტრის გამოყენება (სლაიდერისთვის)
+  getTotalItems(): number {
+    return this.cart.reduce((sum, item) => sum + item.quantity, 0);
+  }
+
   applyFilter(): void {
-    const url = `https://restaurant.stepprojects.ge/api/Products/GetFiltered?spiciness=${this.spicinessValue}`;
+    const url = `${BASKET_URL.replace('/Baskets', '')}/Products/GetFiltered?spiciness=${this.spicinessValue}`;
     this.productService.getProductsCustomUrl(url).subscribe((res: any) => {
       this.products = res;
     });

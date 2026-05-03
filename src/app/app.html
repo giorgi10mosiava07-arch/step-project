@@ -1,5 +1,5 @@
 <div class="main-container">
-  <!-- Navbar (იგივე რჩება) -->
+  <!-- Navbar -->
   <header class="navbar">
     <div class="logo">
       <span class="step">Step</span>
@@ -8,12 +8,12 @@
     <nav>
       <a href="#" (click)="showCart = false">Home</a>
       <button class="cart-btn" (click)="showCart = !showCart">
-        Cart <span class="badge">{{ cart.length }}</span> 🛵
+        Cart <span class="badge">{{ getTotalItems() }}</span> 🛵
       </button>
     </nav>
   </header>
 
-  <!-- Hero Section (ტექსტი იცვლება გვერდის მიხედვით) -->
+  <!-- Hero -->
   <section class="hero">
     <div class="hero-overlay">
       <h1 *ngIf="!showCart">Fast And Efficient, Online Ordering You Must Try.</h1>
@@ -21,13 +21,13 @@
     </div>
   </section>
 
-  <!-- Red Breadcrumb Bar -->
+  <!-- Breadcrumb -->
   <div class="breadcrumb-bar">
     <span>Home</span> / <span class="active">{{ showCart ? 'Cart' : 'Menu' }}</span>
   </div>
 
   <div class="content-wrapper">
-    
+
     <!-- მენიუს ხედი -->
     <div *ngIf="!showCart">
       <h2 class="section-title">Categories</h2>
@@ -45,8 +45,12 @@
               <label>Spiciness: {{ spicinessValue > 0 ? spicinessValue : 'Not Chosen' }}</label>
               <input type="range" min="0" max="4" [(ngModel)]="spicinessValue" class="slider">
             </div>
-            <div class="filter-group"><input type="checkbox"> No Nuts</div>
-            <div class="filter-group"><input type="checkbox"> Vegeterian Only</div>
+            <div class="filter-group">
+              <input type="checkbox"> No Nuts
+            </div>
+            <div class="filter-group">
+              <input type="checkbox"> Vegetarian Only
+            </div>
             <button class="reset-btn" (click)="spicinessValue = 0">RESET</button>
             <button class="apply-btn" (click)="applyFilter()">APPLY FILTER</button>
           </div>
@@ -61,7 +65,7 @@
               <p class="spiciness">Spiciness: {{ prod.spiciness }}</p>
               <div class="tags">
                 <span [class.active]="prod.nuts">● Nuts</span>
-                <span [class.active]="prod.vegeterian">● Vegeterian</span>
+                <span [class.active]="prod.vegeterian">● Vegetarian</span>
               </div>
               <div class="card-footer">
                 <span class="price">$ {{ prod.price }}</span>
@@ -73,10 +77,15 @@
       </div>
     </div>
 
-    <!-- კალათის ხედი (Screenshot 2026-02-25 233712_2.png-ის მიხედვით) -->
+    <!-- კალათის ხედი -->
     <div *ngIf="showCart" class="cart-page">
       <h2 class="cart-title">Cart</h2>
-      <table class="cart-table">
+
+      <div *ngIf="cart.length === 0" class="cart-empty">
+        <p>Your cart is empty.</p>
+      </div>
+
+      <table *ngIf="cart.length > 0" class="cart-table">
         <thead>
           <tr>
             <th>Product</th>
@@ -94,15 +103,21 @@
             </td>
             <td>
               <div class="qty-controls">
-                <button>-</button>
-                <input type="text" value="1" readonly>
-                <button>+</button>
+                <button (click)="decreaseQty(i)">−</button>
+                <input type="text" [value]="item.quantity" readonly>
+                <button (click)="increaseQty(i)">+</button>
               </div>
             </td>
             <td>${{ item.price }}</td>
-            <td>${{ item.price }}</td>
+            <td>${{ getItemTotal(item) }}</td>
           </tr>
         </tbody>
+        <tfoot>
+          <tr class="cart-total-row">
+            <td colspan="3" class="total-label">Total</td>
+            <td class="total-price">${{ getTotalPrice() }}</td>
+          </tr>
+        </tfoot>
       </table>
     </div>
 
