@@ -45,7 +45,7 @@ export class AppComponent implements OnInit {
     this.showCart = false;
   }
 
-  // კალათაში დამატება
+
   addToCart(product: any): void {
     const body = { productId: product.id, quantity: 1 };
     this.http.post(`${BASKET_URL}/AddToBasket`, body).subscribe({
@@ -63,7 +63,7 @@ export class AppComponent implements OnInit {
     }
   }
 
-  // რაოდენობის გაზრდა — API call
+
   increaseQty(index: number): void {
     const item = this.cart[index];
     const body = { productId: item.id, quantity: 1 };
@@ -73,7 +73,7 @@ export class AppComponent implements OnInit {
     });
   }
 
-  // რაოდენობის შემცირება — API call
+
   decreaseQty(index: number): void {
     const item = this.cart[index];
     if (item.quantity > 1) {
@@ -87,7 +87,7 @@ export class AppComponent implements OnInit {
     }
   }
 
-  // კალათიდან წაშლა — API call
+
   removeFromCart(index: number): void {
     const item = this.cart[index];
     this.http.delete(`${BASKET_URL}/RemoveFromBasket/${item.id}`).subscribe({
